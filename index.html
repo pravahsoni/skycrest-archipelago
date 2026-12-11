@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skycrest Archipelago</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%235ef2ff'/%3E%3Cstop offset='100%25' stop-color='%232979ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='32,4 54,32 32,60 10,32' fill='url(%23g)' stroke='%23ffffff' stroke-width='2.5'/%3E%3Cpolygon points='32,12 44,32 32,52 20,32' fill='rgba(255,255,255,0.28)'/%3E%3C/svg%3E"
+  />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --glass-bg: rgba(10, 18, 34, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-highlight: rgba(94, 242, 255, 0.35);
+      --text-primary: #f4f8ff;
+      --text-muted: rgba(226, 236, 255, 0.76);
+      --accent: #5ef2ff;
+      --gold: #ffd966;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #091326;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text-primary);
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .title-card {
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .game-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .crystal-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .crystal-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      box-shadow: 0 0 10px var(--accent);
+      display: inline-block;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .badge-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .badge-value {
+      color: var(--text-primary);
+    }
+
+    .export-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-family: inherit;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+    }
+
+    .export-btn:hover {
+      background: rgba(94, 242, 255, 0.16);
+      border-color: var(--glass-highlight);
+    }
+
+    .export-btn:active {
+      transform: scale(0.97);
+    }
+
+    .export-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: var(--text-primary);
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .flight-card {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 185px;
+    }
+
+    .speed-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .speed-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .glide-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-muted);
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .glide-pill.gliding {
+      background: rgba(94, 242, 255, 0.2);
+      border-color: var(--glass-highlight);
+      color: var(--accent);
+    }
+
+    .controls-bar {
+      padding: 9px 15px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .control-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .victory-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      padding: 24px 34px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      border-color: rgba(255, 217, 102, 0.5);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 36px rgba(255, 217, 102, 0.22);
+      z-index: 20;
+    }
+
+    .victory-banner.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .victory-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    .victory-subtitle {
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 760px) {
+      .hud {
+        padding: 12px;
+      }
+
+      .hud-bottom {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .controls-bar {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-top">
+      <div class="glass title-card">
+        <div class="game-title">Skycrest Archipelago</div>
+        <div class="crystal-row">
+          <span class="crystal-dot" aria-hidden="true"></span>
+          <span>Crystals:</span>
+          <span id="crystal-count">0 / 8</span>
+        </div>
+      </div>
+
+      <div class="badges">
+        <div class="glass badge">
+          <span class="badge-label">Sky</span>
+          <span class="badge-value" id="sky-preset">Daylight</span>
+          <span class="keycap">T</span>
+        </div>
+        <div class="glass badge">
+          <span class="badge-label">Camera</span>
+          <span class="badge-value" id="camera-mode">Follow</span>
+          <span class="keycap">C</span>
+        </div>
+        <button type="button" class="glass badge export-btn" id="export-glb-btn" title="Download island as a .glb 3D model">
+          <span class="badge-value">Export .GLB</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="glass flight-card">
+        <div class="speed-group">
+          <span class="speed-value" id="speed-value">0.0 m/s</span>
+          <span class="speed-label">Airspeed</span>
+        </div>
+        <span class="glide-pill" id="flight-state">Grounded</span>
+      </div>
+
+      <div class="glass controls-bar">
+        <span class="control-item"><span class="keycap">WASD</span> / <span class="keycap">Arrows</span> Move</span>
+        <span class="control-item"><span class="keycap">Space</span> Jump / Glide</span>
+        <span class="control-item"><span class="keycap">Shift</span> Boost</span>
+        <span class="control-item"><span class="keycap">C</span> Camera</span>
+        <span class="control-item"><span class="keycap">T</span> Sky</span>
+        <span class="control-item"><span class="keycap">R</span> Reset</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass victory-banner" id="victory-banner" role="status" aria-live="polite">
+    <div class="victory-title">Skycrest Mastered!</div>
+    <div class="victory-subtitle">All 8 crystals collected across the islands and skies.</div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
