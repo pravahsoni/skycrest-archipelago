@@ -16,26 +16,31 @@ function createGliderMesh() {
     metalness: 0.1,
     side: THREE.DoubleSide,
   });
+
   const wingAccentMat = new THREE.MeshStandardMaterial({
     color: 0xe76f51,
     roughness: 0.4,
     metalness: 0.15,
     side: THREE.DoubleSide,
   });
+
   const frameMat = new THREE.MeshStandardMaterial({
     color: 0x264653,
     roughness: 0.5,
     metalness: 0.5,
   });
+
   const suitMat = new THREE.MeshStandardMaterial({
     color: 0x2a9d8f,
     roughness: 0.6,
     metalness: 0.05,
   });
+
   const skinMat = new THREE.MeshStandardMaterial({
     color: 0xf6d5b0,
     roughness: 0.7,
   });
+
   const scarfMat = new THREE.MeshStandardMaterial({
     color: 0xe63946,
     roughness: 0.55,
@@ -188,27 +193,27 @@ export function createPlayer(scene, camera, domElement) {
   const touchMove = { x: 0, y: 0 };
   let touchSprint = false;
   let touchJump = false;
-  
+
   function isBoostPressed() {
-    return keys.has('ShiftLeft') || keys.has('ShiftRight');
+    return keys.has('ShiftLeft') || keys.has('ShiftRight') || touchSprint;
   }
 
   function isJumpPressed() {
-    return keys.has('Space');
+    return keys.has('Space') || touchJump;
   }
 
   function getForwardInput() {
-    let f = 0;
+    let f = -touchMove.y;
     if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
     if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
-    return f;
+    return THREE.MathUtils.clamp(f, -1, 1);
   }
 
   function getTurnInput() {
-    let t = 0;
+    let t = -touchMove.x;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) t += 1;
     if (keys.has('KeyD') || keys.has('ArrowRight')) t -= 1;
-    return t;
+    return THREE.MathUtils.clamp(t, -1, 1);
   }
 
   function clampCameraY(targetCamPos) {
@@ -240,6 +245,7 @@ export function createPlayer(scene, camera, domElement) {
     grounded = false;
     gliding = false;
     airTime = 0;
+
     orbitYaw = 0;
     orbitPitch = 0.35;
     orbitDistance = 13.0;
@@ -255,12 +261,10 @@ export function createPlayer(scene, camera, domElement) {
     if (e.code === 'KeyC' && !e.repeat) {
       cameraMode = cameraMode === 'Follow' ? 'Orbit' : 'Follow';
       if (cameraMode === 'Orbit') {
-        // Initialize orbit angle behind the player's current heading
         orbitYaw = yaw;
         orbitPitch = 0.35;
       }
     }
-
     if (e.code === 'Space' && !e.repeat) {
       if (grounded) {
         vel.y = JUMP_VELOCITY;
@@ -268,7 +272,6 @@ export function createPlayer(scene, camera, domElement) {
         airTime = 0;
       }
     }
-
     keys.add(e.code);
   }
 
@@ -279,6 +282,9 @@ export function createPlayer(scene, camera, domElement) {
   function onWindowBlur() {
     keys.clear();
     isDragging = false;
+    touchMove.x = 0;
+    touchMove.y = 0;
+    touchJump = false;
   }
 
   function onPointerDown(e) {
@@ -312,12 +318,92 @@ export function createPlayer(scene, camera, domElement) {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onWindowBlur);
+
   if (domElement) {
     domElement.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
     domElement.addEventListener('wheel', onWheel, { passive: false });
+  }
+
+  // Mobile touch controls
+  const joyZone = document.getElementById('joystick-zone');
+  const joyKnob = document.getElementById('joystick-knob');
+  const jumpBtn = document.getElementById('touch-jump-btn');
+  const sprintBtn = document.getElementById('touch-sprint-btn');
+
+  let joyPointerId = null;
+  const maxJoyRadius = 42;
+
+  if (joyZone && joyKnob) {
+    const updateJoystick = (e) => {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxJoyRadius) {
+        dx = (dx / dist) * maxJoyRadius;
+        dy = (dy / dist) * maxJoyRadius;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      touchMove.x = dx / maxJoyRadius;
+      touchMove.y = dy / maxJoyRadius;
+    };
+
+    const resetJoystick = (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      touchMove.x = 0;
+      touchMove.y = 0;
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    };
+
+    joyZone.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoystick(e);
+    });
+
+    joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.stopPropagation();
+      updateJoystick(e);
+    });
+
+    joyZone.addEventListener('pointerup', resetJoystick);
+    joyZone.addEventListener('pointercancel', resetJoystick);
+  }
+
+  if (jumpBtn) {
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      touchJump = true;
+      if (grounded) {
+        vel.y = JUMP_VELOCITY;
+        grounded = false;
+        airTime = 0;
+      }
+    });
+
+    const releaseJump = (e) => {
+      e.stopPropagation();
+      touchJump = false;
+    };
+
+    jumpBtn.addEventListener('pointerup', releaseJump);
+    jumpBtn.addEventListener('pointercancel', releaseJump);
+  }
+
+  if (sprintBtn) {
+    sprintBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      touchSprint = !touchSprint;
+      sprintBtn.style.borderColor = touchSprint ? '#38bdf8' : 'rgba(148, 163, 184, 0.4)';
+    });
   }
 
   // Initial spawn
@@ -343,7 +429,7 @@ export function createPlayer(scene, camera, domElement) {
     // Determine glide state when airborne
     if (!grounded) {
       airTime += dt;
-      // Engage glide if Space is held after jump apex or while falling
+      // Engage glide if Space/Jump is held after jump apex or while falling
       gliding = jumpHeld && (airTime > 0.14 || vel.y <= 0.5);
     } else {
       airTime = 0;
@@ -361,9 +447,10 @@ export function createPlayer(scene, camera, domElement) {
 
     if (gliding) {
       // Glider maintains forward airspeed and steers smoothly into heading
-      const targetGlideSpeed = forwardInput < 0
-        ? Math.max(4.0, horizSpeed - 12.0 * dt)
-        : Math.max(horizSpeed, boosting ? 24.0 : 14.0);
+      const targetGlideSpeed =
+        forwardInput < 0
+          ? Math.max(4.0, horizSpeed - 12.0 * dt)
+          : Math.max(horizSpeed, boosting ? 24.0 : 14.0);
       const desiredSpeed = Math.min(
         forwardInput > 0 ? maxSpeed : targetGlideSpeed,
         maxSpeed
@@ -394,6 +481,7 @@ export function createPlayer(scene, camera, domElement) {
       const aeroLift = currentHorizSpeed * 0.16;
       const boostLift = boosting ? 7.5 : 0;
       const netGravity = GLIDE_GRAVITY - aeroLift - boostLift;
+
       vel.y -= netGravity * dt;
 
       // Soft vertical speed limits while gliding
@@ -485,9 +573,9 @@ export function createPlayer(scene, camera, domElement) {
         pos.z + Math.cos(orbitYaw) * horizDist
       );
       clampCameraY(desiredCam);
+
       camPos.lerp(desiredCam, 1 - Math.exp(-14.0 * dt));
       clampCameraY(camPos);
-
       camLookAt.set(pos.x, pos.y + 1.2, pos.z);
     }
 
