@@ -185,7 +185,10 @@ export function createPlayer(scene, camera, domElement) {
 
   // Input state
   const keys = new Set();
-
+  const touchMove = { x: 0, y: 0 };
+  let touchSprint = false;
+  let touchJump = false;
+  
   function isBoostPressed() {
     return keys.has('ShiftLeft') || keys.has('ShiftRight');
   }
