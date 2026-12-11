@@ -17,6 +17,75 @@
       }
     }
   </script>
+  #touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  display: none;
+}
+
+@media (pointer: coarse) {
+  #touch-controls {
+    display: block;
+  }
+}
+
+#joystick-zone {
+  position: absolute;
+  left: 22px;
+  bottom: 24px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, 0.75);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+#touch-actions {
+  position: absolute;
+  right: 22px;
+  bottom: 28px;
+  display: flex;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(15, 23, 42, 0.55);
+  color: #f8fafc;
+  font-weight: 700;
+  font-size: 13px;
+  backdrop-filter: blur(8px);
+  user-select: none;
+  touch-action: none;
+}
+
+.touch-btn:active {
+  background: rgba(56, 189, 248, 0.65);
+  transform: scale(0.95);
+}
   <style>
     :root {
       --glass-bg: rgba(10, 18, 34, 0.48);
@@ -342,7 +411,15 @@
     <div class="victory-title">Skycrest Mastered!</div>
     <div class="victory-subtitle">All 8 crystals collected across the islands and skies.</div>
   </div>
-
+  <div id="touch-controls">
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+  <div id="touch-actions">
+    <button id="touch-sprint-btn" class="touch-btn" type="button">RUN</button>
+    <button id="touch-jump-btn" class="touch-btn" type="button">JUMP</button>
+  </div>
+</div>
   <script type="module" src="./main.js"></script>
 </body>
 </html>
