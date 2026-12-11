@@ -8,7 +8,7 @@ import {
   getTerrainHeight,
   getTerrainNormal,
   getSurfaceHeightAt,
-} from '../terrain_math.js';
+} from './terrain_math.js';
 
 test('getTerrainHeight returns finite, continuous values with island > OCEAN_LEVEL and outer ocean < OCEAN_LEVEL', () => {
   const sampleCoords = [
